@@ -100,8 +100,12 @@
       </div>
     </section>
   </div>
-  <footer class="row"><span id="footer"></span><span class="grow"></span><span>Space to play　·　? for shortcuts</span></footer>
+  <footer class="row"><span id="footer"></span><button id="events" hidden></button><span class="grow"></span><span>Space to play　·　? for shortcuts</span></footer>
 </main>
+<dialog id="motion">
+  <div class="row"><h2>CSS animation and transition starts</h2><span class="grow"></span><button id="dismiss" aria-label="Close animation list">×</button></div>
+  <div id="eventList"></div>
+</dialog>
 <dialog id="shortcuts">
   <div class="row"><h2>Keyboard shortcuts</h2><span class="grow"></span><button id="close" aria-label="Close">×</button></div>
   <p>Play / pause <kbd>Space</kbd></p><p>Step through paints <kbd>←　→</kbd></p>

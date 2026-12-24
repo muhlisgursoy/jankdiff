@@ -4,9 +4,11 @@
 
 jankdiff runs the same interaction in two versions of your app and shows where they diverge. Catch a flash, a jumping checkout button, or a slow frame before the UI settles.
 
-[![Two checkouts reach the same final frame. The candidate flashes, pushes the total offscreen, and stalls.](docs/preview.gif)](docs/index.html)
+[![Two checkouts reach the same final frame. The candidate flashes, pushes the total offscreen, and stalls.](docs/preview.gif)](docs/contact-sheet.png)
 
-**Try it without installing anything.** Download [the standalone replay](docs/index.html) and open it in a browser. Press **F** to catch the flash, **N** to jump to the layout shift, then **4** to see the changed pixels.
+[See the six-frame comparison](docs/contact-sheet.png) · [Open the offline replay](install.md#replay-without-installing) · [Install the CLI](install.md#native-executable)
+
+In the replay, press **F** to catch the flash, **N** to jump to the layout shift, then **4** to see the changed pixels.
 
 In the [included recording](docs/contact-sheet.png), the backdrop flashed for **84 ms**, the order summary moved **227 px**, and Chrome recorded a **112.6 ms** frame in `recalcStickySummary()`. The final pixel difference was **0.00%**.
 
@@ -14,13 +16,19 @@ In the [included recording](docs/contact-sheet.png), the backdrop flashed for **
 
 Live capture needs a recent Chrome, Chromium, or Edge. The demo runs a deliberately broken storefront on loopback. It needs no account, keys, or external service.
 
-From a checkout with Go 1.26 or later, run
+With the native executable on your PATH, run `jankdiff demo`. With the [local npm bundle](install.md#offline-npm-bundle) in `dist/`, run
+
+```sh
+npx --offline --yes ./dist/jankdiff-0.1.0.tgz demo
+```
+
+From a **source checkout** with Go 1.26 or later, run
 
 ```sh
 go run . demo
 ```
 
-The demo **intentionally exits 1** and opens the report. Use `--no-open` in a terminal-only environment. To install the command from this checkout, run `go install .` and put the Go bin directory on your PATH. A prebuilt executable runs without Go.
+The demo **intentionally exits 1** and opens the report. Use `--no-open` in a terminal-only environment. The native archives and npm bundle are release artifacts, separate from the source checkout.
 
 ## Compare your own app
 
@@ -53,7 +61,19 @@ Omit `--click` to compare page loads. For longer interactions, use a [JSON flow]
 
 Edit [the example budgets](examples/budget.json) and pass `--budget examples/budget.json`. The CLI exits **0** within budget, **1** on a breach, and **2** on errors. `--json` prints a compact summary for scripts.
 
-[GitHub Actions](docs/usage.md#github-actions) · [Read-only MCP tools](docs/usage.md#agent-review) · [Agent skill](skills/jankdiff/SKILL.md) · [How detection works](docs/usage.md#measurement) · [Contributing](CONTRIBUTING.md)
+If the baseline already has slow frames, add `"max_loaf_delta_ms": 10` to allow 10 ms above its slowest frame. The effective limit is the higher of that value and the absolute budget.
+
+## Review a fix
+
+Use the [GitHub Action](docs/usage.md#github-actions) to attach the replay and contact sheet to a workflow run. For a local coding agent, see the [skill](skills/jankdiff/SKILL.md) or add this [MCP server](docs/usage.md#agent-review) to the client configuration.
+
+```json
+{"mcpServers":{"jankdiff":{"command":"jankdiff","args":["mcp","--dir","/absolute/path/to/jankdiff-out"]}}}
+```
+
+Rerun the CLI after a fix. The next tool call reads the new report without restarting the server.
+
+[How detection works](docs/usage.md#measurement) · [Contributing](CONTRIBUTING.md)
 
 ## Where to be careful
 

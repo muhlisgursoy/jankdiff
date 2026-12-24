@@ -12,7 +12,7 @@ Pass a partial JSON object via `--budget file.json`. Defaults are shown below.
 ```
 
 - The CLS and flash limits compare candidate minus baseline.
-- The long frame limit applies to the candidate's longest reported Long Animation Frame. Chrome only reports frames above 50 ms.
+- Every candidate Long Animation Frame above the limit is reported. Optional `max_loaf_delta_ms` allows a baseline-relative limit. The effective limit is the larger of `max_loaf_ms` and the baseline maximum plus the allowance. Chrome only reports frames above 50 ms.
 - The visual limit applies to a continuous interval of 100 ms or to the final sample. A shorter flash can trip the flicker limit.
 - Visual evidence that overlaps a layout shift or flash can appear under that finding.
 

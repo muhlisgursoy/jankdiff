@@ -101,7 +101,7 @@ func TestSessionWindow(t *testing.T) {
 		tr.Shifts = append(tr.Shifts, model.Shift{T: 900 * i, Value: .01})
 	}
 	tr.Shifts = append(tr.Shifts, model.Shift{T: 7300, Value: .025})
-	m, _, _ := metrics(tr, 0)
+	m, _ := metrics(tr, 0)
 	if m.CLS < .0599 || m.CLS > .0601 {
 		t.Fatalf("wrong window: %.4f", m.CLS)
 	}
@@ -121,5 +121,64 @@ func TestInvalidCaptures(t *testing.T) {
 		if _, err := Compare(a, b, model.DefaultBudget(), ""); err == nil {
 			t.Fatal("invalid capture accepted")
 		}
+	}
+}
+
+func TestMultipleBreachesAndBaseline(t *testing.T) {
+	a, b := recording(t, 0, 12), recording(t, 0, 12)
+	a.Trace.Duration = 3000
+	b.Trace.Duration = 3000
+	b.Frames[0].T = 8
+	a.Trace.LongFrames = []model.LongFrame{{T: 100, Duration: 112}}
+	b.Trace.LongFrames = []model.LongFrame{{T: 100, Duration: 112}, {T: 900, Duration: 140}, {T: 2200, Duration: 129}}
+	b.Trace.Shifts = []model.Shift{{T: 300, Value: .08}, {T: 1800, Value: .12}}
+	budget := model.DefaultBudget()
+	headroom := 10.0
+	budget.LoAFDelta = &headroom
+	r, err := Compare(a, b, budget, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fs := r.Summary.Findings
+	if len(fs) != 4 || fs[0].T != 300 || fs[1].T != 900 || fs[2].T != 1800 || fs[3].T != 2200 || r.Summary.Candidate.CLS != .12 || r.Timeline[0].Pixels != 0 {
+		t.Fatalf("wrong events: %+v", r.Summary)
+	}
+	r, err = Compare(a, a, budget, "test")
+	if err != nil || r.Summary.Verdict != "pass" {
+		t.Fatal(err, r.Summary)
+	}
+}
+
+func TestLocalFlashDuringMotion(t *testing.T) {
+	bounds := sampleGrid(390, 844)
+	if bounds.Dx() != 148 || bounds.Dy() != 320 {
+		t.Fatalf("wrong aspect: %v", bounds)
+	}
+	paint := func(bg byte, flash bool) *image.RGBA {
+		im := image.NewRGBA(bounds)
+		for y := 0; y < bounds.Dy(); y++ {
+			for x := 0; x < bounds.Dx(); x++ {
+				if x < 40 && y < 80 {
+					if flash {
+						im.SetRGBA(x, y, color.RGBA{255, 255, 255, 255})
+					}
+				} else {
+					im.SetRGBA(x, y, color.RGBA{bg, bg, bg, 255})
+				}
+			}
+		}
+		return im
+	}
+	d := new(flashDetector)
+	a, b, c, e := paint(0, false), paint(55, true), paint(104, true), paint(160, false)
+	if _, ok := d.observe(a, b, 15); ok {
+		t.Fatal("early flash")
+	}
+	if _, ok := d.observe(b, c, 54); ok {
+		t.Fatal("motion alone flagged")
+	}
+	f, ok := d.observe(c, e, 90)
+	if !ok || f.T != 15 || f.End != 90 {
+		t.Fatalf("missed localized flash %+v", f)
 	}
 }

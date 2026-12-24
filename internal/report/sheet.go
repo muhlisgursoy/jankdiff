@@ -8,6 +8,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"slices"
+	"strings"
 
 	"github.com/muhlisgursoy/jankdiff/internal/model"
 	"golang.org/x/image/draw"
@@ -28,6 +29,32 @@ func face(data []byte, size float64) font.Face {
 		panic(err)
 	}
 	return v
+}
+
+// Truncate by measured glyph width, keeping text inside its allocated space.
+func fitText(f font.Face, s string, width int) string {
+	s = strings.NewReplacer("\r", " ", "\n", " ", "\t", " ").Replace(s)
+	const suffix = "..."
+	limit := fixed.I(width)
+	ellipsis := font.MeasureString(f, suffix)
+	var advance fixed.Int26_6
+	var prev rune
+	cut := 0
+	for i, ch := range s {
+		if i > 0 {
+			advance += f.Kern(prev, ch)
+		}
+		dx, _ := f.GlyphAdvance(ch)
+		advance += dx
+		if advance > limit {
+			return s[:cut] + suffix
+		}
+		if advance+ellipsis <= limit {
+			cut = i + len(string(ch))
+		}
+		prev = ch
+	}
+	return s
 }
 
 // Choose the six moments from the actual recording, including the first and
@@ -82,7 +109,7 @@ func Sheet(r *model.Report) ([]byte, error) {
 		d.DrawString(s)
 	}
 	text(23, 40, heading, mint, "jankdiff")
-	text(156, 40, heading, fg, r.Title)
+	text(156, 40, heading, fg, fitText(heading, r.Title, 850))
 	text(1030, 38, mono, fg, fmt.Sprintf("%.2f%% peak    %.2f%% final    %d findings", r.Summary.Peak, r.Summary.Final, len(r.Summary.Findings)))
 	for i, s := range []string{"Base", "Candidate", "Changes"} {
 		text(20, 102+i*(h+9)+h/2, mono, []color.Color{mint, fg, red}[i], s)
@@ -122,7 +149,7 @@ func Sheet(r *model.Report) ([]byte, error) {
 		}
 	}
 	text(20, canvas.Bounds().Dy()-21, mono, dim, "github.com/muhlisgursoy/jankdiff")
-	text(1100, canvas.Bounds().Dy()-21, mono, dim, "Trigger  "+r.Base.Trigger)
+	text(1100, canvas.Bounds().Dy()-21, mono, dim, fitText(mono, "Trigger  "+r.Base.Trigger, 418))
 	var buf bytes.Buffer
 	err := png.Encode(&buf, canvas)
 	return buf.Bytes(), err

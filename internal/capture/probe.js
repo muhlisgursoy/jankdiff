@@ -88,8 +88,12 @@
       const zero = trigger ?? 0;
       const relative = (rows) =>
         rows.filter((e) => e.t_ms >= zero).map((e) => ({ ...e, t_ms: Math.round(e.t_ms - zero) }));
+      const first = performance.getEntriesByName('first-paint', 'paint')[0];
       return {
         epoch: performance.timeOrigin + zero,
+        // paintTime precedes presentation. Older browsers can round the
+        // presentation time up, so leave a small margin on the fallback.
+        firstPaint: Math.max(0, first?.paintTime ?? (first?.startTime ?? 0) - 5),
         started: trigger != null,
         supported: supported.includes('layout-shift') && supported.includes('long-animation-frame'),
         trace: {

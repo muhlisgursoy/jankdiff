@@ -24,10 +24,13 @@ jobs:
           go vet ./...
           go test -race -count=1 ./...
           node --check internal/report/viewer.js
+          node --check internal/capture/probe.js
+          node --check internal/demo/drawer-metrics.js
+          node --check npm/cli.cjs
       - name: Capture the broken and clean checkout in Chrome
         run: |
           google-chrome --version
-          go test -tags e2e -v -count=1 ./internal/demo
+          go test -tags e2e -v -count=1 -p 1 . ./internal/demo
       - name: Exercise offline playback
         run: |
           go build -o bin/jankdiff .
@@ -47,3 +50,5 @@ jobs:
           candidate: http://127.0.0.1:8194/shop.html
           click: '#buy'
           artifact: clean-control
+          local-only: 'true'
+          executable: ${{ github.workspace }}/bin/jankdiff

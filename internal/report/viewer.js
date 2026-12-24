@@ -2,6 +2,10 @@
 const $ = (id) => document.getElementById(id);
 const report = JSON.parse($('data').textContent);
 const { base, candidate, summary, timeline, budget } = report;
+const frameLimit =
+  budget.max_loaf_delta_ms == null
+    ? budget.max_loaf_ms
+    : Math.max(budget.max_loaf_ms, summary.base.loaf_ms + budget.max_loaf_delta_ms);
 candidate.shifts ??= [];
 candidate.long_frames ??= [];
 const issues = summary.findings,
@@ -75,6 +79,30 @@ if (summary.final_pct === 0) $('endpoint').className = 'match';
 $('endpoint').textContent =
   summary.final_pct === 0 ? '✓ Final frames match' : 'Final Δ ' + pct(summary.final_pct);
 
+const motion = [
+  ...(base.animations ?? []).map((event) => ({ ...event, side: 'Base' })),
+  ...(candidate.animations ?? []).map((event) => ({ ...event, side: 'Candidate' })),
+].sort((a, b) => a.t_ms - b.t_ms);
+if (motion.length) {
+  $('events').hidden = false;
+  $('events').textContent = motion.length + ' CSS starts';
+  $('events').onclick = () => {
+    stop();
+    $('motion').showModal();
+  };
+  $('dismiss').onclick = () => $('motion').close();
+  for (const event of motion) {
+    const row = make($('eventList'), 'button');
+    make(row, 'span', event.side, event.side.toLowerCase());
+    make(row, 'time', event.t_ms + ' ms');
+    make(row, 'code', event.selector + '  ·  ' + event.name);
+    row.onclick = () => {
+      $('motion').close();
+      seek(event.t_ms);
+    };
+  }
+}
+
 function metric(title, value, unit, desc) {
   const cell = make($('metrics'), 'div', null, 'metric');
   cell.title = desc;
@@ -88,7 +116,7 @@ metric(
   'Longest frame',
   summary.candidate.loaf_ms.toFixed(1),
   'ms',
-  'Longest reported long animation frame. Budget ' + budget.max_loaf_ms + ' ms',
+  'Longest reported long animation frame. Budget ' + frameLimit + ' ms',
 );
 metric(
   'Flickers',
@@ -139,7 +167,7 @@ function inspect(f) {
           ' ms blocking',
       );
     } else line('Chrome reported no script attribution for this frame.');
-    line('Frame budget ' + budget.max_loaf_ms + ' ms');
+    line('Frame budget ' + frameLimit + ' ms');
   } else if (f.type === 'layout') {
     const s = candidate.shifts.find((s) => s.t_ms === f.t_ms)?.sources?.[0];
     if (s) {
@@ -153,10 +181,10 @@ function inspect(f) {
       );
     }
     line(
-      'CLS ' +
+      'Window vs. base CLS ' +
         summary.base.cls.toFixed(3) +
         ' → ' +
-        summary.candidate.cls.toFixed(3) +
+        (summary.base.cls + f.value).toFixed(3) +
         '  ·  Budget +' +
         budget.max_cls_delta,
     );
@@ -166,10 +194,7 @@ function inspect(f) {
     line('Use Heatmap to locate changed regions.');
   } else {
     code(f.t_ms + ' ms → ' + f.end_ms + ' ms');
-    line(
-      pct(f.value) +
-        ' of pixels changed on return to a previous image. Step through the flash with the arrow keys.',
-    );
+    line(pct(f.value) + ' of pixels changed as the flash ended. Step through the flash with the arrow keys.');
   }
   if (f.visual)
     line('Visual change ' + pct(f.visual.peak_pct) + ' for ' + (f.visual.end_ms - f.visual.start_ms) + ' ms');
@@ -408,23 +433,23 @@ function drawChart() {
     g.fillStyle = color('purple');
     g.fillRect(X(s.t_ms) - 2, 23 + 2 * lane - 2 - height, 4, height);
   }
-  const maxFrame = Math.max(budget.max_loaf_ms * 1.3, summary.candidate.loaf_ms, 1);
+  const maxFrame = Math.max(frameLimit * 1.3, summary.candidate.loaf_ms, 1);
   const Y = (v) => h - 2 - ((lane - 6) * v) / maxFrame;
   for (const f of candidate.long_frames) {
     const p = X(f.t_ms),
       q = Y(f.duration_ms);
-    g.fillStyle = color(f.duration_ms > budget.max_loaf_ms ? 'coral' : 'muted');
+    g.fillStyle = color(f.duration_ms > frameLimit ? 'coral' : 'muted');
     g.fillRect(p, q, Math.max(3, X(f.duration_ms)), h - q - 2);
   }
   g.lineWidth = 1;
   g.setLineDash([4, 5]);
   g.globalAlpha = 0.55;
-  const y = Y(budget.max_loaf_ms);
+  const y = Y(frameLimit);
   line(0, y, w, y, color('coral'));
   g.globalAlpha = 1;
   g.fillStyle = color('coral');
   g.textAlign = 'right';
-  g.fillText(budget.max_loaf_ms + 'ms', w - 3, Math.max(h - lane + 11, y - 4));
+  g.fillText(frameLimit + 'ms', w - 3, Math.max(h - lane + 11, y - 4));
 }
 new ResizeObserver(drawChart).observe(track);
 function point(e) {
@@ -526,7 +551,14 @@ $('save').onclick = async () => {
 $('help').onclick = () => $('shortcuts').showModal();
 $('close').onclick = () => $('shortcuts').close();
 addEventListener('keydown', (e) => {
-  if (e.altKey || e.metaKey || e.ctrlKey || $('shortcuts').open || /INPUT|SELECT/.test(e.target.tagName))
+  if (
+    e.altKey ||
+    e.metaKey ||
+    e.ctrlKey ||
+    $('motion').open ||
+    $('shortcuts').open ||
+    /INPUT|SELECT/.test(e.target.tagName)
+  )
     return;
   const key = e.key.toLowerCase();
   if (key === ' ' && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return;

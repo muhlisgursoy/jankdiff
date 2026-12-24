@@ -19,29 +19,52 @@ inputs:
   budget:
     description: JSON budget path in the workspace
     required: false
+  executable:
+    description: Optional absolute path to a trusted prebuilt jankdiff executable
+    required: false
+  local-only:
+    description: Restrict document URLs and redirects to loopback
+    default: 'false'
   artifact:
     description: Unique artifact name for this invocation
     default: jankdiff
+outputs:
+  artifact-url:
+    description: URL of the uploaded report bundle
+    value: ${{ steps.upload.outputs.artifact-url }}
 runs:
   using: composite
   steps:
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      if: inputs.executable == ''
       with:
         go-version-file: ${{ github.action_path }}/go.mod
-        cache: false
-    - name: Build jankdiff
+        cache: true
+        cache-dependency-path: ${{ github.action_path }}/go.sum
+    - name: Prepare jankdiff
       shell: bash
       id: build
+      env:
+        EXECUTABLE: ${{ inputs.executable }}
       run: |
         set -eu
         work=$(mktemp -d "$RUNNER_TEMP/jankdiff.XXXXXX")
         echo "work=$work" >> "$GITHUB_OUTPUT"
-        cd "$GITHUB_ACTION_PATH"
-        go build -trimpath -o "$work/jankdiff" .
+        if [[ -n "$EXECUTABLE" ]]; then
+          test -x "$EXECUTABLE"
+        else
+          cd "$GITHUB_ACTION_PATH"
+          EXECUTABLE="$work/jankdiff"
+          if [[ "$RUNNER_OS" == Windows ]]; then EXECUTABLE+=".exe"; fi
+          go build -trimpath -o "$EXECUTABLE" .
+        fi
+        echo "executable=$EXECUTABLE" >> "$GITHUB_OUTPUT"
     - name: Compare the two captures
       shell: bash
       id: compare
       env:
+        EXECUTABLE: ${{ steps.build.outputs.executable }}
+        LOCAL_ONLY: ${{ inputs.local-only }}
         WORK: ${{ steps.build.outputs.work }}
         BASE: ${{ inputs.base }}
         CAND: ${{ inputs.candidate }}
@@ -54,17 +77,29 @@ runs:
         if [[ -n "$CLICK" ]]; then args+=(--click "$CLICK"); fi
         if [[ -n "$FLOW" ]]; then args+=(--flow "$FLOW"); fi
         if [[ -n "$BUDGET" ]]; then args+=(--budget "$BUDGET"); fi
+        if [[ "$LOCAL_ONLY" == true ]]; then args+=(--local-only); fi
         status=0
-        "$WORK/jankdiff" diff "${args[@]}" || status=$?
+        "$EXECUTABLE" diff "${args[@]}" || status=$?
         if [[ -f "$WORK/report/summary.md" ]]; then
-          cat "$WORK/report/summary.md" >> "$GITHUB_STEP_SUMMARY"
           echo "complete=true" >> "$GITHUB_OUTPUT"
         fi
         exit "$status"
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      id: upload
       if: always() && steps.compare.outputs.complete == 'true'
       with:
         name: ${{ inputs.artifact }}
         path: ${{ steps.build.outputs.work }}/report
         if-no-files-found: error
         retention-days: 7
+    - name: Link the replay and contact sheet
+      if: always() && steps.compare.outputs.complete == 'true'
+      shell: bash
+      env:
+        WORK: ${{ steps.build.outputs.work }}
+        URL: ${{ steps.upload.outputs.artifact-url }}
+      run: |
+        cat "$WORK/report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        if [[ -n "$URL" ]]; then
+          printf '\n[Download the replay and six-frame contact sheet](%s)\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
+        fi

@@ -1,0 +1,11 @@
+{
+  "name": "jankdiff",
+  "version": "0.1.0",
+  "description": "Compare UI motion and replay regressions offline in a single HTML file",
+  "license": "MIT",
+  "bin": { "jankdiff": "cli.cjs" },
+  "files": ["cli.cjs", "native/", "THIRD_PARTY_NOTICES.txt"],
+  "engines": { "node": ">=18" },
+  "os": ["win32", "darwin", "linux"],
+  "cpu": ["x64", "arm64"]
+}

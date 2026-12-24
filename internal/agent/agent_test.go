@@ -2,6 +2,9 @@ package agent
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,8 +13,12 @@ import (
 )
 
 func TestMCP(t *testing.T) {
-	r := &model.Report{Timeline: []model.Pair{{T: 0}, {T: 90}}, Images: [][]byte{{1, 2}}, Summary: model.Summary{Verdict: "pass", Findings: []model.Finding{}}}
-	server := Server(r, "test")
+	r := &model.Report{Version: model.Version, Timeline: []model.Pair{{T: 0}, {T: 90}}, Images: [][]byte{{1, 2}}, Summary: model.Summary{Verdict: "pass", Findings: []model.Finding{}}}
+	path := filepath.Join(t.TempDir(), "report.json")
+	if err := model.Write(path, r); err != nil {
+		t.Fatal(err)
+	}
+	server := Server(path, "test")
 	ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
 	defer stop()
 	a, b := mcp.NewInMemoryTransports()
@@ -42,5 +49,21 @@ func TestMCP(t *testing.T) {
 		if name == "compare_frames" && len(res.Content) != 2 {
 			t.Fatalf("missing pair: %v", res)
 		}
+	}
+	r.Summary.Verdict = "fail"
+	if err := model.Write(path, r); err != nil {
+		t.Fatal(err)
+	}
+	request := &mcp.CallToolParams{Name: "summarize_diff", Arguments: map[string]any{}}
+	result, err := cs.CallTool(ctx, request)
+	if err != nil || result.IsError || !strings.Contains(result.Content[0].(*mcp.TextContent).Text, "fail") {
+		t.Fatalf("stale or missing result: %v %v", result, err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	result, err = cs.CallTool(ctx, request)
+	if err != nil || !result.IsError {
+		t.Fatalf("expected tool error on missing report, got %v %v", result, err)
 	}
 }

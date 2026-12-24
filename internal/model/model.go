@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 )
 
 const Version = "1.0"
@@ -70,18 +71,28 @@ type Capture struct {
 }
 
 type Budget struct {
-	CLS      float64 `json:"max_cls_delta"`
-	LoAF     float64 `json:"max_loaf_ms"`
-	Pixels   float64 `json:"max_changed_pct"`
-	Flickers int     `json:"max_extra_flickers"`
+	CLS       float64  `json:"max_cls_delta"`
+	LoAF      float64  `json:"max_loaf_ms"`
+	LoAFDelta *float64 `json:"max_loaf_delta_ms,omitempty"`
+	Pixels    float64  `json:"max_changed_pct"`
+	Flickers  int      `json:"max_extra_flickers"`
 }
 
 func DefaultBudget() Budget { return Budget{CLS: .03, LoAF: 80, Pixels: 4, Flickers: 0} }
 func (b Budget) Validate() error {
-	if b.CLS < 0 || b.LoAF < 0 || b.Pixels < 0 || b.Pixels > 100 || b.Flickers < 0 {
+	if (b.LoAFDelta != nil && *b.LoAFDelta < 0) || b.CLS < 0 || b.LoAF < 0 || b.Pixels < 0 || b.Pixels > 100 || b.Flickers < 0 {
 		return errors.New("invalid budgets: use non-negative limits and 0–100 for max_changed_pct")
 	}
 	return nil
+}
+
+// FrameLimit allows opt-in baseline headroom while retaining an absolute
+// floor for fast pages with no recorded long frames.
+func (b Budget) FrameLimit(base float64) float64 {
+	if b.LoAFDelta == nil {
+		return b.LoAF
+	}
+	return max(b.LoAF, base+*b.LoAFDelta)
 }
 
 type Pair struct {
@@ -161,5 +172,24 @@ func Write(path string, v any) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, b, 0600)
+	return WriteFile(path, b)
+}
+
+// WriteFile publishes a complete file at once. A reviewer reading during a
+// comparison can finish the previous version without seeing half-written JSON.
+func WriteFile(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".jankdiff-*")
+	if err != nil {
+		return err
+	}
+	name := f.Name()
+	defer os.Remove(name)
+	_, writeErr := f.Write(data)
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if writeErr != nil {
+		return writeErr
+	}
+	return os.Rename(name, path)
 }

@@ -26,8 +26,11 @@ jankdiff diff --base http://localhost:3000 --cand http://localhost:3001 \
 | `--timeout` | 30 s for each live recording, including browser startup |
 | `--mobile` | Off. Desktop is 960 × 600 and mobile is 390 × 844 |
 | `--cpu-throttle` | 1, with slowdowns up to 20 |
+| `--local-only` | Off. Limits page and frame document requests intercepted by Chrome, including redirects, to localhost and loopback IPs |
 | `--browser` | Auto-detect a local Chromium-based browser |
 | `--out` | `jankdiff-out`, replacing files with the same names |
+
+For trusted local test apps, add `--local-only` to `capture` or `diff`. This checks document URLs. Scripts, API calls and other resources can still make network requests. Keep untrusted content out of the runner.
 
 Keep the recording short. Each capture stops accepting frames at 480 paints or 48 MiB of JPEGs. jankdiff reports an error if it would have to truncate.
 
@@ -42,7 +45,7 @@ Keep the recording short. Each capture stops accepting frames at 480 paints or 4
 | `contact-sheet.png` | Six moments with baseline, candidate and changes stacked vertically |
 | `summary.md` | Table and findings for review, also printed by `jankdiff pr --dir jankdiff-out` |
 
-The PR command only prints Markdown. Copy the text into a review when ready. The viewer works from disk. Clipboard access depends on browser permissions.
+The PR command only prints Markdown. Copy the text into a review when ready. The viewer works from disk. Select **CSS starts** in the footer to compare transition and animation starts and jump to a timestamp. Clipboard access depends on browser permissions.
 
 | Key | Action |
 | --- | --- |
@@ -58,11 +61,11 @@ The PR command only prints Markdown. Copy the text into a review when ready. The
 
 The browser probe records top-level layout shifts, long animation frames and CSS animation or transition starts. jankdiff acknowledges screencast events as they arrive, stores compressed frames and decodes them after capture.
 
-- **Alignment.** Times are relative to the trigger. The comparison holds the latest paint from each run until a new one arrives. It pairs paints up to 6 ms apart to reduce timing noise and holds the shorter recording's last frame through the longer one.
-- **Pixels.** Each frame is sampled on a 320 × 200 grid. A pixel changes when any RGB channel differs by more than 28 levels. The viewer heatmap uses full JPEG resolution, so small highlights may differ from the headline percentage. Peak change includes brief spikes. The visual budget uses sustained differences and the final pair.
-- **Flash.** A transition changing at least 8% of samples followed by a comparable return within 125 ms to within 2% of the original image counts as a flash. The budget compares the counts. Visual excursions coinciding with a shift or flash can appear under that finding.
-- **Layout.** The probe excludes changes with recent user input. The largest [layout shift session window](https://web.dev/articles/cls) in the recorded interval supplies the score. A shifted element is a lead for investigation. Check its siblings and ancestors as well.
-- **Long frames.** The [Long Animation Frames API](https://developer.chrome.com/docs/web-platform/long-animation-frames) reports rendering updates over 50 ms. A zero here means none were reported. The longest candidate frame is checked against an absolute budget. The viewer shows the longest attributed script when available. Character offsets refer to the served source and may point into compiled bundles.
+- **Alignment.** Times are relative to the trigger. Navigation capture discards the previous document and holds the first recorded page image back to time zero. The replay cannot show the waiting period before this first paint. The comparison holds the latest paint from each run until a new one arrives. It pairs paints up to 6 ms apart to reduce timing noise and holds the shorter recording's last frame through the longer one.
+- **Pixels.** The sampling grid preserves the viewport aspect ratio with a 320-pixel long edge. Desktop uses 320 × 200 and mobile uses 148 × 320. A pixel changes when any RGB channel differs by more than 28 levels. The viewer heatmap uses full JPEG resolution, so small highlights may differ from the headline percentage. Peak change includes brief spikes. The visual budget uses sustained differences and the final pair.
+- **Flash.** A transition changing at least 8% of samples followed by a comparable return within 125 ms to within 2% of the original image counts as a flash. The same check runs independently on an 8 × 8 grid of regions with a 65% change threshold inside each region. This can catch a small flash while the rest of the screen moves. Returns on the same paint count once. The budget compares the counts. Visual excursions coinciding with a shift or flash can appear under that finding.
+- **Layout.** The probe excludes changes with recent user input. The largest [layout shift session window](https://web.dev/articles/cls) in the recorded interval supplies the score. Each candidate window that exceeds the baseline score plus the budget gets its own finding at its largest shift. A shifted element is a lead for investigation. Check its siblings and ancestors as well.
+- **Long frames.** The [Long Animation Frames API](https://developer.chrome.com/docs/web-platform/long-animation-frames) reports rendering updates over 50 ms. A zero here means none were reported. Each candidate frame above the effective limit gets a finding. By default the limit is absolute. To account for an existing slowdown, set `max_loaf_delta_ms` to a non-negative number in the budget file. The effective limit is the greater of `max_loaf_ms` and the baseline maximum plus this allowance. For example, with an 80 ms absolute limit, a 110 ms baseline and a 10 ms allowance, frames above 120 ms fail. The viewer shows the longest attributed script when available. Character offsets refer to the served source and may point into compiled bundles.
 
 Use a stable viewport, test data, browser version and runner. Run an unchanged build twice to establish the amount of timing variation before setting a tight budget.
 
@@ -80,7 +83,7 @@ On a Linux runner with Chrome, add this step after checking out the repository a
     artifact: checkout-motion
 ```
 
-The [composite action](../action.yml) builds the CLI, writes to the job summary and uploads the report for seven days, including on budget failure. Use `flow` in place of `click` for a JSON flow. `budget` accepts a JSON path. Use different artifact names for multiple comparisons. Keep page contents suitable for anyone with artifact access. No PR write permission is needed.
+The [composite action](../action.yml) builds from source with Go caching by default. Pass `executable` with an absolute path to a trusted prebuilt binary to skip Go setup and compilation. Set `local-only: 'true'` for loopback app documents. It uploads the report for seven days even on a budget failure, links the bundle in the job summary and exposes the link as `artifact-url`. Use `flow` in place of `click` for a JSON flow. `budget` accepts a JSON path. Use different artifact names for multiple comparisons. Keep page contents suitable for anyone with artifact access. No PR write permission is needed.
 
 ## Agent review
 
@@ -97,10 +100,10 @@ For a terminal-based agent, use the [skill](../skills/jankdiff/SKILL.md) or requ
 }
 ```
 
-The server loads one report at startup. Restart it to inspect a different report. It offers three read-only tools.
+The server reads the configured `report.json` on every call. It can start before the first comparison. A missing or invalid report returns a tool error. Rerun the CLI with the same output directory and the next call reads the replacement. It offers three read-only tools.
 
 - `summarize_diff` returns the metrics and findings.
-- `inspect_jank` takes `ms` and returns nearby candidate layout sources and long frames.
+- `inspect_jank` takes `ms` and returns nearby candidate layout sources, CSS animation starts and long frames.
 - `compare_frames` takes `ms` and returns both screenshots. Use it only if the client may receive the screen contents.
 
 The tools cannot open URLs, browse directories or start a recording. Use the CLI for live capture.

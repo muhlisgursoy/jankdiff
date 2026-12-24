@@ -2,12 +2,15 @@ package report
 
 import (
 	"bytes"
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/gofont/gobold"
 	"image"
 	"image/jpeg"
 	"image/png"
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/muhlisgursoy/jankdiff/internal/model"
 )
@@ -52,5 +55,19 @@ func TestRendering(t *testing.T) {
 	}
 	if At(again, 499).T != 0 || At(again, 500).T != 500 {
 		t.Fatal("incorrect paint selection")
+	}
+}
+
+func TestFitText(t *testing.T) {
+	f := face(gobold.TTF, 27)
+	defer f.Close()
+	if got := fitText(f, "Checkout", 850); got != "Checkout" {
+		t.Fatal(got)
+	}
+	for _, s := range []string{strings.Repeat("W", 200), strings.Repeat("é", 200), "first\nsecond" + strings.Repeat("p", 70)} {
+		got := fitText(f, s, 418)
+		if !utf8.ValidString(got) || !strings.HasSuffix(got, "...") || strings.Contains(got, "\n") || font.MeasureString(f, got).Ceil() > 418 {
+			t.Fatalf("bad label %q", got)
+		}
 	}
 }

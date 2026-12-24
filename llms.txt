@@ -1,0 +1,12 @@
+# jankdiff
+
+> Compare trigger-aligned browser recordings and inspect UI motion regressions offline.
+
+- [Install or replay a demo](install.md)
+- [CLI, measurement, GitHub Actions and MCP](docs/usage.md)
+- [Agent workflow](skills/jankdiff/SKILL.md)
+- [Budget definitions](skills/jankdiff/references/budgets.md)
+- [Example interaction flow](examples/flow.json)
+- [Example budgets](examples/budget.json)
+
+Use --json for compact output. A comparison returns 0 within budget, 1 on a breach and 2 on a runtime or usage error. The stdio MCP server reads the configured report on every tool call. Run live captures with the CLI and use --local-only for loopback app documents. Reports and screenshots can contain private page content.

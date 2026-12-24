@@ -88,15 +88,16 @@ func run(ctx context.Context, args []string, w io.Writer) (int, error) {
 		if fs.NArg() != 0 {
 			return 2, errors.New("unexpected argument")
 		}
-		r, err := report.Read(filepath.Join(*dir, "report.json"))
+		path := filepath.Join(*dir, "report.json")
+		if cmd == "mcp" {
+			return 0, agent.Serve(ctx, path, version)
+		}
+		r, err := report.Read(path)
 		if err != nil {
 			return 2, err
 		}
-		if cmd == "pr" {
-			_, err := fmt.Fprint(w, report.Markdown(r))
-			return 0, err
-		}
-		return 0, agent.Serve(ctx, r, version)
+		_, err = fmt.Fprint(w, report.Markdown(r))
+		return 0, err
 	}
 	if cmd != "diff" && cmd != "capture" && cmd != "demo" {
 		return 2, fmt.Errorf("unknown command %q, see jankdiff --help", cmd)
@@ -112,6 +113,7 @@ func run(ctx context.Context, args []string, w io.Writer) (int, error) {
 	fs.Float64Var(&opts.CPU, "cpu-throttle", 1, "CPU slowdown factor from 1 to 20")
 	fs.DurationVar(&opts.Duration, "duration", 1800*time.Millisecond, "time to record after loading or the last action")
 	if cmd != "demo" {
+		fs.BoolVar(&opts.LocalOnly, "local-only", false, "restrict document URLs and redirects to loopback")
 		fs.StringVar(&flow, "flow", "", "JSON array of interaction steps")
 		fs.StringVar(&click, "click", "", "CSS selector to click after load")
 	} else {
@@ -125,17 +127,22 @@ func run(ctx context.Context, args []string, w io.Writer) (int, error) {
 		fs.StringVar(&base, "base", "", "baseline URL or recording directory")
 		fs.StringVar(&cand, "cand", "", "candidate URL or recording directory")
 	}
-	if cmd == "capture" && len(args) > 0 && !strings.HasPrefix(args[0], "-") {
-		rawURL, args = args[0], args[1:]
-	}
-	if err := fs.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return 0, nil
+	// FlagSet stops at the first positional argument. Resume after the
+	// capture URL so flags work before, after, or on both sides of it.
+	for {
+		if err := fs.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return 0, nil
+			}
+			return 2, err
 		}
-		return 2, err
-	}
-	if fs.NArg() != 0 {
-		return 2, fmt.Errorf("unexpected argument: %s", fs.Arg(0))
+		if fs.NArg() == 0 {
+			break
+		}
+		if cmd != "capture" || rawURL != "" || fs.Arg(0) == "" {
+			return 2, fmt.Errorf("unexpected argument: %s", fs.Arg(0))
+		}
+		rawURL, args = fs.Arg(0), fs.Args()[1:]
 	}
 	if *timeout <= 0 {
 		return 2, errors.New("timeout must be positive")

@@ -1,8 +1,13 @@
 """Build portable release archives and checksums locally. Does not publish."""
+import argparse
+import gzip
 import hashlib
+import io
+import json
 import os
 from pathlib import Path
 import subprocess
+import tarfile
 import tempfile
 import zipfile
 
@@ -48,13 +53,51 @@ def build(folder, system, arch, notices):
     return path
 
 
+def npm_pack(archives, notices):
+    # npm pack on Windows strips the Unix execute bit from nested binaries.
+    # Set modes explicitly so a cross-built package also works on Unix.
+    source = ROOT / "npm"
+    manifest = json.loads((source / "package.json").read_text(encoding="utf-8"))
+    if f'const version = "{manifest["version"]}"' not in (ROOT / "main.go").read_text("utf-8"):
+        raise RuntimeError("npm package and CLI versions differ")
+    path = DIST / f'jankdiff-{manifest["version"]}.tgz'
+    with path.open("wb") as out, gzip.GzipFile(filename="", fileobj=out, mode="wb", mtime=0) as compressed:
+        with tarfile.open(mode="w|", fileobj=compressed) as package:
+            def add(name, data, mode=0o644):
+                entry = tarfile.TarInfo("package/" + name)
+                entry.mode, entry.size = mode, len(data)
+                package.addfile(entry, io.BytesIO(data))
+
+            for name in ("package.json", "README.md"):
+                add(name, (source / name).read_bytes())
+            add("cli.cjs", (source / "cli.cjs").read_bytes(), 0o755)
+            add("LICENSE", (ROOT / "LICENSE").read_bytes())
+            add("THIRD_PARTY_NOTICES.txt", notices.encode())
+            for archive in archives:
+                ext = ".exe" if "-windows-" in archive.name else ""
+                with zipfile.ZipFile(archive) as z:
+                    add("native/" + archive.stem + ext, z.read("jankdiff" + ext), 0o755)
+    with tarfile.open(path) as package:
+        for member in package.getmembers():
+            if member.name.startswith("package/native/") or member.name == "package/cli.cjs":
+                if member.mode & 0o111 != 0o111:
+                    raise RuntimeError(f"Missing execute permission for {member.name}")
+    print(path.name, flush=True)
+    return path
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--npm", action="store_true", help="also pack a self-contained npm tarball")
+    options = parser.parse_args()
     DIST.mkdir(exist_ok=True)
     go("mod", "download")
     notices = licenses()
     with tempfile.TemporaryDirectory() as tmp:
         paths = [build(Path(tmp), system, arch, notices)
                  for system in ("windows", "darwin", "linux") for arch in ("amd64", "arm64")]
+        if options.npm:
+            paths.append(npm_pack(paths, notices))
     replay = DIST / "jankdiff-demo.html"
     replay.write_bytes((ROOT / "docs/index.html").read_bytes())
     paths.append(replay)
