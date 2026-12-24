@@ -22,15 +22,21 @@ Choose the ZIP that matches your OS and CPU from the [v0.1.0 release](https://gi
 
 Verify the archive against `SHA256SUMS`. Extract it, then run `./jankdiff demo` on Linux or macOS, or `.\jankdiff.exe demo` in PowerShell. Move the executable to a directory on PATH to use it from any project.
 
-## Offline npm bundle
+## npm (zero Go setup)
 
-The optional `jankdiff-0.1.0.tgz` bundle includes all six native programs. It needs Node 18+ with npm and has no postinstall scripts. From the folder containing the tarball, run
+The published `jankdiff` package includes all six native programs (Node 18+, no postinstall scripts, no runtime dependencies):
+
+```sh
+npx jankdiff demo
+```
+
+For offline use with the release tarball (`jankdiff-0.1.0.tgz`), run:
 
 ```sh
 npx --offline --yes ./jankdiff-0.1.0.tgz demo
 ```
 
-For a saved comparison use the same command with `diff --base baseline --cand candidate` in place of `demo`. The path selects a local package. The command does not depend on a published npm package.
+For a saved comparison use `diff --base baseline --cand candidate` in place of `demo`.
 
 ## Build from source
 

@@ -16,15 +16,15 @@ In the [included recording](docs/contact-sheet.png), the backdrop flashed for **
 
 **Try the replay first.** Open [the live interactive demo](https://muhlisgursoy.github.io/jankdiff/) — no installation required. You can also download and open [`docs/index.html`](install.md#replay-without-installing) offline.
 
-To record a fresh run, grab a [prebuilt binary](https://github.com/muhlisgursoy/jankdiff/releases/tag/v0.1.0), install with `go install github.com/muhlisgursoy/jankdiff@v0.1.0`, or run from this checkout (Go 1.26+ and a recent Chrome, Chromium or Edge):
+To record a fresh run (requires a recent Chrome, Chromium or Edge — no Go required):
 
 ```sh
-go run . demo
+npx jankdiff demo
 ```
 
 The demo starts a local storefront, opens `jankdiff-out/report.html` and **intentionally exits 1** when it catches the regressions. Add `--no-open` to keep the report on disk without opening a window.
 
-For the commands below, use the installed `jankdiff` executable or substitute `go run .` from this checkout.
+Prefer no Node? Grab a [prebuilt binary](https://github.com/muhlisgursoy/jankdiff/releases/tag/v0.1.0), install with `go install github.com/muhlisgursoy/jankdiff@v0.1.0`, or run `go run . demo` from this checkout (Go 1.26+). For the commands below, use the installed `jankdiff` executable or prefix them with `npx`.
 
 ## Compare your own app
 
