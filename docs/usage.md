@@ -75,7 +75,7 @@ Use a stable viewport, test data, browser version and runner. Run an unchanged b
 
 ## GitHub Actions
 
-On a Linux runner with Chrome, add this step after checking out the repository and starting both servers. The local form assumes jankdiff is available at `./tools/jankdiff` in the workspace.
+On a Linux runner with Chrome, add this step after checking out the repository and starting both servers. On Ubuntu 24.04+ runners where AppArmor blocks Chrome's sandbox, run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` first. The local form assumes jankdiff is available at `./tools/jankdiff` in the workspace.
 
 ```yaml
 - name: Review motion

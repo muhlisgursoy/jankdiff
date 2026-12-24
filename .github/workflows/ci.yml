@@ -44,6 +44,7 @@ jobs:
           node --check npm/cli.cjs
       - name: Capture the broken and clean checkout in Chrome
         run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           google-chrome --version
           go test -tags e2e -v -count=1 -p 1 . ./internal/demo
       - name: Exercise offline playback
