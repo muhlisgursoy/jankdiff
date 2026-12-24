@@ -191,5 +191,5 @@ func WriteFile(path string, data []byte) error {
 	if writeErr != nil {
 		return writeErr
 	}
-	return os.Rename(name, path)
+	return replaceFile(name, path)
 }

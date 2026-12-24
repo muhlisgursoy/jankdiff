@@ -14,21 +14,17 @@ In the [included recording](docs/contact-sheet.png), the backdrop flashed for **
 
 ## Run it
 
-Live capture needs a recent Chrome, Chromium, or Edge. The demo runs a deliberately broken storefront on loopback. It needs no account, keys, or external service.
+**Try the replay first.** Open [`docs/index.html`](install.md#replay-without-installing) from disk. It works offline with no setup.
 
-With the native executable on your PATH, run `jankdiff demo`. With the [local npm bundle](install.md#offline-npm-bundle) in `dist/`, run
-
-```sh
-npx --offline --yes ./dist/jankdiff-0.1.0.tgz demo
-```
-
-From a **source checkout** with Go 1.26 or later, run
+To record a fresh run, use Go 1.26+ and a recent Chrome, Chromium or Edge. From the repository root, run
 
 ```sh
 go run . demo
 ```
 
-The demo **intentionally exits 1** and opens the report. Use `--no-open` in a terminal-only environment. The native archives and npm bundle are release artifacts, separate from the source checkout.
+The demo starts a local storefront, opens `jankdiff-out/report.html` and **intentionally exits 1** when it catches the regressions. Add `--no-open` to keep the report on disk without opening a window.
+
+For the commands below, run `go install .` with your Go bin directory on PATH, use a [native executable](install.md#native-executable), or substitute `go run .` for `jankdiff` from this checkout.
 
 ## Compare your own app
 
@@ -50,6 +46,15 @@ jankdiff diff --base baseline --cand http://localhost:3000 --click '#buy'
 
 Omit `--click` to compare page loads. For longer interactions, use a [JSON flow](docs/usage.md#interaction-flows). Both sides can also be saved recordings, so a comparison can run without a browser.
 
+## Where does it fit?
+
+| Question about the checkout | Check |
+| --- | --- |
+| Does the settled drawer match the expected image? | [Playwright `toHaveScreenshot()`](https://playwright.dev/docs/api/class-pageassertions) |
+| Which viewport screenshots changed from the approved references? | [BackstopJS scenarios](https://github.com/garris/BackstopJS) |
+| Which snapshot changes should the team approve for this build? | [Percy visual review](https://www.browserstack.com/docs/percy/visual-testing-workflows/baseline-management/overview) |
+| Did the total jump, flash or stall while the drawer opened? | [jankdiff replay](install.md#replay-without-installing) |
+
 ## What fails the build?
 
 | Check | Default limit |
@@ -65,7 +70,13 @@ If the baseline already has slow frames, add `"max_loaf_delta_ms": 10` to allow 
 
 ## Review a fix
 
-Use the [GitHub Action](docs/usage.md#github-actions) to attach the replay and contact sheet to a workflow run. For a local coding agent, see the [skill](skills/jankdiff/SKILL.md) or add this [MCP server](docs/usage.md#agent-review) to the client configuration.
+Use the [GitHub Action](docs/usage.md#github-actions) to attach the replay and contact sheet to a workflow run. For a coding agent, review the [skill](skills/jankdiff/SKILL.md). With this checkout next to your app directory, run the [Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) from the app directory.
+
+```sh
+npx skills add ../jankdiff --skill jankdiff
+```
+
+The skill needs `jankdiff` on PATH. To let a client inspect a saved report, add this [MCP server](docs/usage.md#agent-review) to its configuration.
 
 ```json
 {"mcpServers":{"jankdiff":{"command":"jankdiff","args":["mcp","--dir","/absolute/path/to/jankdiff-out"]}}}

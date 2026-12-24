@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/jpeg"
 	"testing"
 
@@ -146,6 +147,49 @@ func TestMultipleBreachesAndBaseline(t *testing.T) {
 	r, err = Compare(a, a, budget, "test")
 	if err != nil || r.Summary.Verdict != "pass" {
 		t.Fatal(err, r.Summary)
+	}
+}
+
+func TestBadgeCrossingTile(t *testing.T) {
+	capture := func(dwell int, step image.Point, blink bool) model.Capture {
+		c := model.Capture{Version: model.Version, Trace: model.Trace{Width: 320, Height: 192, Duration: 500}}
+		center := image.Rect(120, 72, 160, 96)
+		for i, stamp := range []int{0, 100, 100 + dwell} {
+			im := image.NewGray(image.Rect(0, 0, 320, 192))
+			if blink {
+				// A real blink between stationary lookalikes must still count.
+				for _, offset := range []int{-1, 0, 1} {
+					if offset != 0 || i == 1 {
+						draw.Draw(im, center.Add(step.Mul(offset)), image.White, image.Point{}, draw.Src)
+					}
+				}
+			} else {
+				draw.Draw(im, center.Add(step.Mul(i-1)), image.White, image.Point{}, draw.Src)
+			}
+			var buf bytes.Buffer
+			if err := jpeg.Encode(&buf, im, nil); err != nil {
+				t.Fatal(err)
+			}
+			c.Frames = append(c.Frames, model.Frame{T: stamp, Data: buf.Bytes()})
+		}
+		return c
+	}
+	for _, step := range []image.Point{{X: 40}, {Y: -24}, {X: -40, Y: 24}, {X: 80}, {X: 60, Y: -12}} {
+		r, err := Compare(capture(127, step, false), capture(124, step, false), model.DefaultBudget(), "badge")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Summary.Verdict != "pass" || r.Summary.Candidate.Flickers != 0 {
+			t.Errorf("step %v flagged motion: %+v", step, r.Summary)
+		}
+	}
+	step := image.Pt(40, 0)
+	r, err := Compare(capture(240, step, true), capture(80, step, true), model.DefaultBudget(), "blink")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Summary.Candidate.Flickers != 1 || r.Summary.Verdict != "fail" {
+		t.Errorf("missed stationary flash: %+v", r.Summary)
 	}
 }
 
