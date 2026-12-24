@@ -1,0 +1,6 @@
+[
+  { "action": "wait", "ms": 200 },
+  { "action": "click", "selector": "#buy" },
+  { "action": "wait", "ms": 500 },
+  { "action": "hover", "selector": "#summary button" }
+]

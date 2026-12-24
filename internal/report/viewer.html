@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>jankdiff</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M19 9h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M19 12h.1M8 15h8"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="2" y="4" width="8" height="16" rx="1.5"/><rect x="14" y="4" width="8" height="16" rx="1.5"/></symbol>
+  <symbol id="i-wipe" viewBox="0 0 24 24"><path d="M9 5H3v14h6m6 0h6V5h-6M12 2v20"/></symbol>
+  <symbol id="i-blend" viewBox="0 0 24 24"><circle cx="9" cy="12" r="7"/><circle cx="15" cy="12" r="7"/></symbol>
+  <symbol id="i-heat" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="i-flicker" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7z"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="11" height="6" rx="1"/><rect x="3" y="15" width="11" height="6" rx="1"/><path d="M19 4v16m-2-3 2 3 2-3"/></symbol>
+  <symbol id="i-visual" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-long_frame" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="m6 4 13 8-13 8z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m5 5 10 7L5 19zM19 5v14"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M3 11V9a4 4 0 0 1 4-4h13m-3-3 3 3-3 3m4 5v2a4 4 0 0 1-4 4H4m3 3-3-3 3-3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></symbol>
+</svg>
+<header><div class="wrap row">
+  <div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 17h6L13 4l5 24 5-18 3 7h8" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" fill="none"/></svg>jankdiff</div>
+  <span class="crumb">Motion report</span>
+  <div class="grow"></div>
+  <button id="theme" title="Toggle light and dark" aria-label="Toggle light and dark"><svg><use href="#i-theme"/></svg></button>
+  <button id="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg><use href="#i-help"/></svg></button>
+  <button id="copy" class="border" aria-label="Copy PR summary"><svg><use href="#i-copy"/></svg><span>Copy summary</span></button>
+  <button id="save" class="primary" aria-label="Save frame as PNG"><svg><use href="#i-save"/></svg><span>Save frame</span></button>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div class="identity">
+      <div class="row"><h1 id="title"></h1><span id="verdict"></span></div>
+      <div id="subtitle"></div>
+    </div>
+    <div id="metrics"></div>
+  </section>
+  <div class="workspace">
+    <section class="viewer panel">
+      <div class="row tools">
+        <div id="modes" role="group" aria-label="Comparison mode">
+          <button data-mode="side" title="Side by side (1)"><svg><use href="#i-side"/></svg>Side by side</button>
+          <button data-mode="wipe" title="Wipe (2)"><svg><use href="#i-wipe"/></svg>Wipe</button>
+          <button data-mode="blend" title="Blend (3)"><svg><use href="#i-blend"/></svg>Blend</button>
+          <button data-mode="heat" title="Heatmap (4)"><svg><use href="#i-heat"/></svg>Heatmap</button>
+        </div>
+        <div class="grow"></div>
+        <div id="zoom" class="row"><button id="minus" aria-label="Zoom out">−</button><button id="reset" title="Reset zoom (0)">100%</button><button id="plus" aria-label="Zoom in">+</button></div>
+      </div>
+      <div id="stage" data-mode="side">
+        <div class="captions row"><span>Base</span><span>Candidate</span></div>
+        <div id="screens">
+          <div class="screen" id="left"><img id="a" draggable="false" alt="Base UI"></div>
+          <div class="screen" id="right"><img id="b" draggable="false" alt="Candidate UI"></div>
+          <div class="screen" id="mixed">
+            <img id="under" draggable="false" alt="Base UI">
+            <div id="overlay"><img id="over" draggable="false" alt="Candidate UI"></div>
+            <canvas id="heat"></canvas>
+            <div id="divider"><b>‹  ›</b></div>
+          </div>
+        </div>
+        <div class="below row">
+          <span id="readout"></span>
+          <input id="mix" type="range" min="0" max="100" value="50" aria-label="Split or opacity">
+          <span class="grow"></span>
+          <span id="endpoint"></span>
+        </div>
+      </div>
+    </section>
+    <aside class="panel">
+      <div class="row findings-head"><h2>Findings</h2><span id="count"></span><span class="grow"></span><button id="prevIssue" title="Previous finding (P)" aria-label="Previous finding">‹</button><button id="nextIssue" title="Next finding (N)" aria-label="Next finding">›</button></div>
+      <div id="findings"></div>
+      <div id="evidence"></div>
+    </aside>
+    <section class="timeline panel">
+      <div class="row transport">
+        <button id="play" class="primary" title="Play or pause (space)" aria-label="Play"><svg><use href="#i-play"/></svg></button>
+        <button id="start" title="Restart" aria-label="Restart"><svg><use href="#i-back"/></svg></button>
+        <button id="prev" title="Previous frame (,)" aria-label="Previous frame"><svg><use href="#i-next"/></svg></button>
+        <button id="next" title="Next frame (.)" aria-label="Next frame"><svg><use href="#i-next"/></svg></button>
+        <span id="time"></span><span class="grow"></span>
+        <button id="loop" title="Loop playback" aria-label="Loop playback" aria-pressed="true"><svg><use href="#i-loop"/></svg></button>
+        <select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option><option value="2">2×</option></select>
+      </div>
+      <div class="plot">
+        <div class="labels"><span>Pixel delta</span><span>Layout shift</span><span>Long frames</span></div>
+        <div id="track" role="slider" aria-label="Recording time" aria-valuemin="0" tabindex="0">
+          <canvas id="chart"></canvas><i id="cursor"></i><div id="tip"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="row"><span id="footer"></span><span class="grow"></span><span>Space to play　·　? for shortcuts</span></footer>
+</main>
+<dialog id="shortcuts">
+  <div class="row"><h2>Keyboard shortcuts</h2><span class="grow"></span><button id="close" aria-label="Close">×</button></div>
+  <p>Play / pause <kbd>Space</kbd></p><p>Step through paints <kbd>←　→</kbd></p>
+  <p>Previous / next finding <kbd>P　N</kbd></p><p>First finding <kbd>F</kbd></p>
+  <p>Change view <kbd>1 – 4</kbd></p><p>Reset zoom <kbd>0</kbd></p><p>Show shortcuts <kbd>?</kbd></p>
+</dialog>
+<div id="toast" role="status"></div>
+<script type="application/json" id="data">/*REPORT*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

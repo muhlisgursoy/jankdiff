@@ -1,0 +1,6 @@
+{
+  "max_cls_delta": 0.03,
+  "max_loaf_ms": 80,
+  "max_changed_pct": 4,
+  "max_extra_flickers": 0
+}

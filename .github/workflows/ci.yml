@@ -1,0 +1,49 @@
+name: Verify
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Check source and unit tests
+        run: |
+          test -z "$(gofmt -l .)"
+          go mod verify
+          go vet ./...
+          go test -race -count=1 ./...
+          node --check internal/report/viewer.js
+      - name: Capture the broken and clean checkout in Chrome
+        run: |
+          google-chrome --version
+          go test -tags e2e -v -count=1 ./internal/demo
+      - name: Exercise offline playback
+        run: |
+          go build -o bin/jankdiff .
+          status=0
+          bin/jankdiff demo --no-open || status=$?
+          test "$status" = 1
+          python3 -m venv "$RUNNER_TEMP/viewer"
+          "$RUNNER_TEMP/viewer/bin/pip" install playwright==1.62.0
+          "$RUNNER_TEMP/viewer/bin/python" scripts/viewer_test.py
+      - name: Serve the demo page for an action smoke test
+        run: |
+          python3 -m http.server 8194 --bind 127.0.0.1 --directory internal/demo > "$RUNNER_TEMP/demo-server.log" 2>&1 &
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8194/shop.html -o /dev/null
+      - uses: ./
+        with:
+          base: http://127.0.0.1:8194/shop.html
+          candidate: http://127.0.0.1:8194/shop.html
+          click: '#buy'
+          artifact: clean-control

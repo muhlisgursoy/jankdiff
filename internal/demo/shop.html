@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Forma — Pocket Radio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2efe9;color:#221e1b;font:16px Arial,sans-serif;overflow:hidden}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between}
+header{height:80px;margin:0 38px;border-bottom:1px solid #c8c4bd}
+strong{font-size:31px;letter-spacing:-2.2px}strong i{color:#fa4e1a}
+nav{display:flex;gap:24px;align-items:center;font-size:14px}nav b{border:1px solid;border-radius:24px;padding:9px 18px}
+main{display:grid;grid-template-columns:54% auto;align-items:center;height:440px}
+.product{position:relative;display:grid;place-items:center;height:100%;background:radial-gradient(ellipse at 48% 70%,#cfbda8 0,transparent 55%)}
+.radio{width:318px;height:212px;position:relative;border-radius:35px;background:linear-gradient(125deg,#ff8a42 0,#ff4b09 40%,#ed3a04 80%,#b92b02);box-shadow:inset 3px 4px 5px #ffb380,inset -4px -4px 6px #82190088,14px 10px 0 #cd2d00,21px 14px 0 #972700,24px 36px 18px -12px #55240780;transform:rotate(-12deg) skewY(3deg)}
+.radio:before{content:"";position:absolute;left:21px;top:22px;width:169px;height:169px;background:radial-gradient(#40170b 1.7px,#9d2700 2.1px,transparent 2.4px) 0 0 / 6px 6px;filter:drop-shadow(0 1px .25px #ffab6e);border-radius:50%}
+.radio:after,.dial{content:"";position:absolute;width:72px;height:72px;right:28px;top:26px;background:linear-gradient(125deg,#504339 0,#211f1b 40%,#0c0b09 100%);border-radius:50%;box-shadow:inset 0 1px 2px #a4998a,3px 5px 0 #120e0b,5px 9px 10px #872500}
+.dial{top:131px;right:41px;width:46px;height:46px}
+.dial:after{content:"";position:absolute;background:#fff6df;width:3px;height:13px;top:4px;left:27px;transform:rotate(25deg)}
+.radio em{position:absolute;left:53px;top:-15px;width:66px;height:15px;background:linear-gradient(90deg,#15120e,#51483d,#181510);border-radius:6px 6px 0 0}
+.info{padding:16px 50px 0 12px}
+small{font:bold 13px monospace;letter-spacing:1.2px}
+h1,h2,p{margin:0}h1{font-size:53px;letter-spacing:-3px;margin:12px 0}
+p{color:#68605b;font-size:18px;line-height:1.45}
+.colors{display:flex;gap:13px;margin:28px 0}
+.colors b{height:24px;width:24px;border-radius:50%;background:#e64106;outline:1px solid black;outline-offset:3px}
+.colors b+b{background:#23231f;outline:none}.colors b:last-child{background:#a59f8b}
+button{font:600 18px Arial,sans-serif;display:flex;justify-content:space-between;align-items:center;border:none;background:#22211d;color:#fff;border-radius:10px;padding:18px 22px;width:100%}
+footer{margin:0 38px;height:80px;border-top:1px solid #c8c4bd}
+footer b{font-size:30px;letter-spacing:4px}
+#veil{pointer-events:none;position:fixed;inset:0;background:#2e1d1038;opacity:0;transition:opacity .32s}
+aside{position:fixed;inset:0 0 0 auto;width:min(100%,448px);background:white;transform:translateX(100%);transition:transform .42s cubic-bezier(.18,.78,.22,1)}
+.open #veil{opacity:1}.open aside{transform:none}
+.top{height:84px;margin:0 30px;border-bottom:1px solid #ddd9d3;font-size:28px}
+h2{font-size:29px;letter-spacing:-1.2px}
+#summary{padding:0 30px 25px;height:calc(100vh - 84px);display:grid;grid-template-rows:1fr 130px 100px 60px;min-height:490px}
+.item{display:flex;gap:18px;align-items:center;border-bottom:1px solid #ddd9d3}
+.thumb{width:100px;height:97px;background:#f2efe9;border-radius:9px;position:relative}
+.thumb .radio{transform:scale(.21) rotate(-12deg);transform-origin:left top;position:absolute;left:10px;top:32px}
+.item b{font-size:21px;letter-spacing:-.6px}.item p{font-size:15px;margin-top:8px}
+.line{display:grid;align-content:center;gap:18px;color:#635a52;font-size:17px;border-bottom:1px solid #ddd9d3}
+.free{color:#157354}.total{font-size:24px;font-weight:700;letter-spacing:-.7px}
+#notice{display:none;background:#ffe3c5;margin:22px 30px 0;padding:25px 22px;height:205px;border-radius:12px;color:#682800}
+#notice b{display:block;margin:12px 0 6px;font-size:22px;letter-spacing:-.6px}
+#notice p{font-size:17px;color:inherit}
+.flash #veil{background:#fcfbfa}.jump #notice{display:block}
+@media(max-width:700px){.flash #veil{z-index:2}nav span,footer{display:none}main{display:block}.product{height:34vh;transform:scale(.75)}.info{padding:0 25px}h1{font-size:38px}.item b{font-size:17px}}
+</style>
+<header><strong>forma<i>.</i></strong><nav><span>Shop</span><span>About</span><b>Bag (0)</b></nav></header>
+<main>
+ <div class="product"><div class="radio"><em></em><div class="dial"></div></div></div>
+ <div class="info">
+ <small>01 / PORTABLE AUDIO</small>
+ <h1>Pocket Radio</h1><p>Big sound in a small package.<br>FM, AM and Bluetooth in one.</p>
+ <div class="colors"><b></b><b></b><b></b></div>
+ <button id="buy">Add to bag <span>$129.00</span></button>
+ </div>
+</main>
+<footer><small>01 / 03　 •　 TANGERINE</small><b>←　→</b></footer>
+<div id="veil"></div>
+<aside>
+ <div class="top row"><h2>Your bag (1)</h2>×</div>
+ <div id="notice">
+ <svg viewBox="0 0 48 32" width="46" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 24V4H29V24H15M29 11H38L45 19V24H42M29 24H35"/><circle cx="11" cy="25" r="4"/><circle cx="38" cy="25" r="4"/></svg>
+ <b>Free express shipping</b><p>Checking delivery options for your order…</p>
+ </div>
+ <section id="summary">
+  <div class="item"><div class="thumb"></div><div><b>Pocket Radio</b><p>Tangerine　/　Qty 1</p></div></div>
+  <div class="line">
+   <div class="row">Subtotal <span>$129.00</span></div>
+   <div class="row">Shipping <span class="free">Free</span></div>
+  </div>
+  <div class="total row">Total <span>$129.00</span></div>
+  <button>Checkout <span>→</span></button>
+ </section>
+</aside>
+<script>
+document.querySelector('.thumb').append(document.querySelector('.radio').cloneNode(true));
+document.querySelector('#buy').addEventListener('click', () => {
+  document.body.classList.add('open');
+});
+</script>
+<!-- metrics -->
+</html>

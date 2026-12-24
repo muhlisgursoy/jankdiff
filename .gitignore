@@ -1,0 +1,8 @@
+/bin/
+/dist/
+/jankdiff-out/
+*.exe
+.DS_Store
+__pycache__/
+*.pyc
+/jankdiff

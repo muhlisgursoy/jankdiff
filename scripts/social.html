@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    width: 1280px;
+    height: 640px;
+    padding: 26px 56px;
+    background: #101216;
+    color: #f8f8fa;
+    font:
+      22px 'Segoe UI',
+      Arial,
+      sans-serif;
+  }
+  header,
+  section,
+  footer,
+  .row {
+    display: flex;
+    align-items: center;
+  }
+  header,
+  section,
+  footer {
+    justify-content: space-between;
+  }
+  .row {
+    gap: 11px;
+    line-height: 1;
+  }
+  header b {
+    font-size: 33px;
+    font-weight: 750;
+    letter-spacing: -1.5px;
+  }
+  header span,
+  footer {
+    font:
+      20px Consolas,
+      monospace;
+    color: #bcc1cd;
+  }
+  svg,
+  em,
+  footer b {
+    color: #66e5c0;
+  }
+  h1 {
+    margin: 12px 0 14px;
+    line-height: 1.08;
+    font-size: 68px;
+    letter-spacing: -3.5px;
+    font-weight: 700;
+  }
+  em {
+    font-style: normal;
+  }
+  article {
+    width: 569px;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 355px;
+    object-fit: cover;
+    object-position: center 52%;
+    border-radius: 12px;
+  }
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.45px;
+    margin-bottom: 11px;
+  }
+  .label:before {
+    content: '';
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #66e5c0;
+  }
+  article + article .label:before {
+    background: #ff837a;
+  }
+  footer {
+    margin-top: 16px;
+  }
+  footer b {
+    font-weight: 500;
+  }
+  #total {
+    color: #ff978b;
+  }
+</style>
+<header>
+  <div class="row">
+    <svg width="50" height="44" viewBox="0 0 36 32">
+      <path
+        d="M2 17h6L13 4l5 24 5-18 3 7h8"
+        stroke="currentColor"
+        stroke-width="3.6"
+        stroke-linejoin="round"
+        fill="none"
+      /></svg
+    ><b>jankdiff</b>
+  </div>
+  <span>github.com/muhlisgursoy/jankdiff</span>
+</header>
+<h1>Same screenshot. <em>Three regressions.</em></h1>
+<section>
+  <article>
+    <div class="label">Base</div>
+    <img alt="Base checkout" />
+  </article>
+  <article>
+    <div class="label">Candidate</div>
+    <img alt="Checkout with a late shipping banner" />
+  </article>
+</section>
+<footer><span id="total"></span><b id="final"></b></footer>
