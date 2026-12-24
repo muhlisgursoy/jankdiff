@@ -2,7 +2,7 @@
 
 ## Replay without installing
 
-Open `docs/index.html` from disk in a browser. It contains an entire recorded checkout comparison, including the screenshots. It can run offline.
+Open [the hosted interactive demo](https://muhlisgursoy.github.io/jankdiff/) directly in your browser, or open `docs/index.html` from disk. It contains an entire recorded checkout comparison, including the screenshots, and works offline.
 
 If you are browsing the source on GitHub, open [the replay file](docs/index.html) and choose **Download raw file**. Open the downloaded HTML locally. The GitHub file preview only shows the source. A release bundle contains the same recording as `jankdiff-demo.html`.
 
@@ -12,7 +12,7 @@ Press **F** for the flash, **N** for the layout shift and **End** for the matchi
 
 Live capture needs an installed Chrome, Chromium or Edge. Use `--browser` if the executable is in a nonstandard location. Comparing saved recordings also works without a browser.
 
-Choose the ZIP that matches your OS and CPU. These are build outputs in `dist/` and are separate from the source checkout.
+Choose the ZIP that matches your OS and CPU from the [v0.1.0 release](https://github.com/muhlisgursoy/jankdiff/releases/tag/v0.1.0) (or `dist/` when built locally).
 
 | System | Intel or AMD x64 | ARM64 |
 | --- | --- | --- |
@@ -34,6 +34,6 @@ For a saved comparison use the same command with `diff --base baseline --cand ca
 
 ## Build from source
 
-From the repository root with Go 1.26 or later, run `go install .`. Add your Go bin directory to PATH and run `jankdiff demo`. To generate the release archives and npm bundle locally, see [the build instructions](CONTRIBUTING.md#build-archives).
+With Go 1.26 or later, install the released CLI with `go install github.com/muhlisgursoy/jankdiff@v0.1.0`, or run `go install .` from the repository root. Add your Go bin directory to PATH and run `jankdiff demo`. To generate the release archives and npm bundle locally, see [the build instructions](CONTRIBUTING.md#build-archives).
 
 The demo intentionally exits 1 because it contains regressions. Use `--no-open` to write the report without opening a browser window. See [usage](docs/usage.md) for flows, thresholds and CI.
